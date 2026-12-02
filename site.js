@@ -14,11 +14,41 @@
     });
   }
 
+  // Subscribe buttons (pricing page). Each Jar maps to a Stripe Payment Link
+  // for its existing JarSuite price (see data-price on the button). Until a link
+  // is filled in here, the button falls back to the request form with
+  // intent=subscribe, so nobody can be charged by this page.
+  var CHECKOUT_LINKS = {
+    quotejar: "",
+    tipjar: "",
+    friendjar: "",
+    clickjar: "",
+    ringjar: "",
+    "fleetjar-per_truck": "",
+    "fleetjar-unlimited": "",
+    salesjar: ""
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("a[data-subscribe]"), function (a) {
+    var url = CHECKOUT_LINKS[a.getAttribute("data-subscribe")];
+    if (url && /^https:\/\/buy\.stripe\.com\//.test(url)) a.setAttribute("href", url);
+  });
+
   var params = new URLSearchParams(window.location.search);
   var product = params.get("product");
   if (product) {
     var box = document.querySelector('input[name="products"][value="' + product + '"]');
     if (box) box.checked = true;
+  }
+  // Subscribe fallback (no Payment Link yet): tag the request so the inbox shows it.
+  var inquire = document.querySelector("form.inquire");
+  if (inquire && params.get("intent") === "subscribe") {
+    var subject = inquire.querySelector('input[name="_subject"]');
+    if (subject) subject.value = "Jar Suite subscribe request";
+    var tag = document.createElement("input");
+    tag.type = "hidden";
+    tag.name = "subscribe";
+    tag.value = (product || "") + (params.get("plan") ? " (" + params.get("plan") + ")" : "");
+    inquire.appendChild(tag);
   }
 
   // Without JavaScript the form posts straight to FormSubmit and lands on /thanks/.
